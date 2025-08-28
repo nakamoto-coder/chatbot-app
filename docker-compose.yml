@@ -1,0 +1,37 @@
+services:
+  api:
+    build: ./backend
+    container_name: brainbay-api
+    ports:
+      - "8000:8000"
+    environment:
+      - MODEL_ID=Qwen/Qwen2.5-1.5B-Instruct
+      - MAX_NEW_TOKENS=256
+      - TEMPERATURE=0.7
+      - TOP_P=0.9
+      - HF_HOME=/root/.cache/huggingface
+    volumes:
+      - hf_cache:/root/.cache/huggingface
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health').read(); print('ok')",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  web:
+    build: ./frontend
+    container_name: brainbay-web
+    ports:
+      - "3000:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  hf_cache:
